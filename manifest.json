@@ -1,0 +1,20 @@
+{
+  "name": "Timecard — Workforce Management",
+  "short_name": "Timecard",
+  "description": "Attendance, scheduling, leave and workforce insight in one system. Web dashboard and installable mobile app.",
+  "start_url": "./index.html#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f3ee",
+  "theme_color": "#0a0b0e",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Clock in / out", "url": "./index.html#/clock", "description": "Open the time clock" },
+    { "name": "My attendance", "url": "./index.html#/attendance", "description": "Review attendance history" }
+  ]
+}

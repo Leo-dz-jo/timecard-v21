@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Timecard — Workforce Management</title>
+  <meta name="description" content="Timecard is a modern workforce management platform for attendance, scheduling, leave and workforce analytics." />
+  <meta name="theme-color" content="#0B1B33" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Timecard" />
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('tc_theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Non-blocking webfonts: a slow font CDN must never delay the first paint.
+       Until they arrive the app uses its system fallback stack. -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </noscript>
+  <link rel="stylesheet" href="css/app.css?v=50" />
+
+  <!-- Critical inline styles: the boot screen must render even if the stylesheet
+       or a third-party script is slow, so the page is never blank white. -->
+  <style>
+    /* The boot screen follows data-theme, exactly like the app. Painting a fixed
+       light background here is what left the page half-light under dark mode. */
+    html, body { margin: 0; }
+    html[data-theme="light"],
+    html[data-theme="light"] body { background: #f2f5fa; color-scheme: light; }
+    html[data-theme="dark"],
+    html[data-theme="dark"] body { background: #0a0b0e; color-scheme: dark; }
+    .boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 10px; font-family: "Space Grotesk", system-ui, sans-serif; color: #0b1526; }
+    .boot-dial { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(31,59,255,.18);
+      border-top-color: #1f3bff; animation: boot-spin .9s linear infinite; }
+    .boot-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+    .boot-note { margin: 0; font-size: 13px; color: #4c5b74; }
+    .boot-message { max-width: 620px; margin: 12vh auto; padding: 28px; border-radius: 12px;
+      background: #ffffff; border: 1px solid #e1e8f2; font-family: "Space Grotesk", system-ui, sans-serif;
+      color: #0b1526; box-shadow: 0 24px 48px -24px rgba(11,21,38,.22); }
+    .boot-message h2 { margin: 0 0 8px; font-size: 20px; }
+    .boot-message p { margin: 0 0 10px; font-size: 13.5px; color: #4c5b74; line-height: 1.55; }
+    .boot-message pre { background: #f4f7fc; padding: 12px; border-radius: 8px; font-size: 12px;
+      overflow-x: auto; margin: 0 0 10px; }
+    .boot-message a { color: #1f3bff; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    html[data-theme="dark"] .boot { color: #eceef5; }
+    html[data-theme="dark"] .boot-note { color: #a2a8ba; }
+    html[data-theme="dark"] .boot-dial { border-color: rgba(123,147,255,.22); border-top-color: #7b93ff; }
+    html[data-theme="dark"] .boot-message { background: #15171f; border-color: #262730; color: #eceef5; }
+    html[data-theme="dark"] .boot-message p { color: #a2a8ba; }
+    html[data-theme="dark"] .boot-message pre { background: #1c1d24; color: #eceef5; }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div id="app" class="app-root" aria-live="polite">
+    <div class="boot" role="status" aria-live="polite">
+      <div class="boot-dial"></div>
+      <p class="boot-name">Timecard</p>
+      <p class="boot-note">Loading workspace…</p>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-stack" role="status" aria-live="polite"></div>
+  <div id="tooltipLayer" class="tooltip-layer" aria-hidden="true"></div>
+
+  <noscript>
+    <div class="noscript">Timecard needs JavaScript enabled to run.</div>
+  </noscript>
+
+  <script>
+    /* Third-party SDKs (Convex, EmailJS) are optional and load in the background.
+       They used to be blocking <script> tags: on a slow, blocked or offline CDN the
+       browser stopped before the module ran and the app showed a blank page. */
+    (function () {
+      var pending = {};
+      window.__loadCdn = function (name, src, timeout) {
+        if (pending[name]) return pending[name];
+        pending[name] = new Promise(function (resolve) {
+          var done = false;
+          function finish(ok) { if (done) return; done = true; resolve(ok); }
+          var s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          s.crossOrigin = 'anonymous';
+          s.onload = function () { finish(true); };
+          s.onerror = function () { finish(false); };
+          document.head.appendChild(s);
+          setTimeout(function () { finish(false); }, timeout || 10000);
+        });
+        return pending[name];
+      };
+      window.__loadCdn('convex', 'https://unpkg.com/convex@latest/dist/browser.bundle.js', 10000);
+      /* EmailJS is only fetched on demand (when a code really has to be emailed),
+         so an offline CDN no longer shows a failed request in the console. */
+    })();
+
+    /* If the app has not taken over the boot screen, explain why instead of
+       leaving the visitor on a blank page. */
+    (function () {
+      var errors = [];
+      window.addEventListener('error', function (e) {
+        errors.push((e && e.message) || 'Script error');
+      });
+      setTimeout(function () {
+        var app = document.getElementById('app');
+        if (!app || !app.querySelector('.boot')) return; /* app booted normally */
+        var needsServer = location.protocol === 'file:';
+        var detail = errors.length
+          ? '<p><strong>Details:</strong> ' + String(errors[0]).replace(/</g, '&lt;') + '</p>'
+          : '';
+        app.innerHTML =
+          '<div class="boot-message">' +
+          '<h2>' + (needsServer ? 'Timecard needs a local server' : 'Timecard could not start') + '</h2>' +
+          (needsServer
+            ? '<p>This app uses ES modules, which browsers block on the <code>file://</code> protocol. ' +
+              'Start a server in the project folder, then open it over HTTP:</p>' +
+              '<pre>npm start</pre><p>or</p><pre>python3 -m http.server 3000</pre>' +
+              '<p>Then visit <a href="http://localhost:3000">http://localhost:3000</a>.</p>'
+            : '<p>The scripts did not finish loading. Open the browser console (F12) for the exact error, ' +
+              'then reload the page.</p>' + detail +
+              '<p><a href="' + location.href + '">Reload</a></p>') +
+          '</div>';
+      }, 7000);
+    })();
+  </script>
+  <script type="module" src="js/app.js?v=50"></script>
+</body>
+</html>

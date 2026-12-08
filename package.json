@@ -1,0 +1,38 @@
+{
+  "name": "timecard-workforce",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Timecard — workforce management for web and mobile (vanilla ESM app, Rust/Tauri shell for Android)",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "check": "node --check js/app.js",
+    "icons": "node scripts/make-icons.mjs",
+    "build:web": "node scripts/build-dist.mjs",
+    "dev:web": "node scripts/serve.mjs 3000",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "mobile:init": "npm run build:web && tauri android init",
+    "mobile:dev": "npm run build:web && tauri android dev",
+    "mobile:build": "npm run build:web && tauri android build --apk",
+    "test:e2e": "npx playwright test",
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy"
+  },
+  "keywords": [
+    "workforce",
+    "attendance",
+    "timesheet",
+    "scheduling",
+    "pwa",
+    "tauri",
+    "android",
+    "rust"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tauri-apps/cli": "^2",
+    "convex": "^1.51.0"
+  }
+}
